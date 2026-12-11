@@ -1,0 +1,26 @@
+
+# Dataset asli dan laporan data
+Dataset_Demo_Monitoring_Kedaluwarsa_100K.xlsx
+Laporan_Kelayakan_Data_Terbaru.xlsx
+
+# Semua file CSV
+*.csv
+
+# Log pipeline
+*.log
+log_notifikasi.txt
+
+# Dokumen referensi pribadi
+JURNAL METOPEN DAN DA/
+
+# Proposal PDF
+Proposal UTS_Poeja_243016003.pdf
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment
+.env
+venv/
+.venv/

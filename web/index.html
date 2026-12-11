@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monitoring Tanggal Kedaluwarsa Produk</title>
+    <style>
+      :root {
+        --bg: #f5f6f8;
+        --card: #fff;
+        --tx: #1d2330;
+        --mut: #667085;
+        --bd: #dfe3ea;
+        --pri: #1f6feb;
+        --ok: #1a7f4b;
+        --warn: #b54708;
+        --bad: #b42318;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #12151b;
+          --card: #1b2029;
+          --tx: #e8ebf1;
+          --mut: #9aa4b5;
+          --bd: #2b3240;
+          --pri: #5b9bff;
+          --ok: #4cc38a;
+          --warn: #f0a050;
+          --bad: #ff7b72;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--tx);
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px 16px 60px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0 0 12px;
+      }
+      .sub {
+        color: var(--mut);
+        margin: 0 0 20px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: flex-end;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        color: var(--mut);
+        margin-bottom: 4px;
+      }
+      input,
+      select {
+        font: inherit;
+        padding: 8px 10px;
+        border: 1px solid var(--bd);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--tx);
+        min-width: 0;
+      }
+      button {
+        font: inherit;
+        padding: 9px 16px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--pri);
+        color: #fff;
+        cursor: pointer;
+      }
+      button.sec {
+        background: transparent;
+        color: var(--pri);
+        border: 1px solid var(--pri);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+      }
+      .stat {
+        border: 1px solid var(--bd);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .stat b {
+        display: block;
+        font-size: 24px;
+      }
+      .stat span {
+        color: var(--mut);
+        font-size: 13px;
+      }
+      .tablewrap {
+        overflow-x: auto;
+        border: 1px solid var(--bd);
+        border-radius: 8px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13.5px;
+      }
+      th,
+      td {
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--bd);
+        text-align: left;
+        white-space: nowrap;
+      }
+      th {
+        background: var(--bg);
+        position: sticky;
+        top: 0;
+      }
+      .tag {
+        padding: 2px 8px;
+        border-radius: 99px;
+        font-size: 12px;
+        border: 1px solid currentColor;
+      }
+      .t-exp {
+        color: var(--bad);
+      }
+      .t-7 {
+        color: var(--warn);
+      }
+      .t-30 {
+        color: var(--pri);
+      }
+      .t-ok {
+        color: var(--ok);
+      }
+      .msg {
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--bg);
+        border: 1px solid var(--bd);
+        margin-top: 12px;
+      }
+      .err {
+        color: var(--bad);
+      }
+      .hide {
+        display: none;
+      }
+      .note {
+        color: var(--mut);
+        font-size: 13px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Monitoring Tanggal Kedaluwarsa Produk Makanan</h1>
+      <p class="sub">Unggah dataset, jalankan pipeline (pemeriksaan kualitas, transformasi status, notifikasi), lalu unduh hasilnya. Seluruh pemrosesan berjalan di browser Anda.</p>
+
+      <section class="card">
+        <h2>1. Unggah dan jalankan</h2>
+        <div class="row">
+          <div><label for="file">Dataset (.xlsx atau .csv)</label><input id="file" type="file" accept=".xlsx,.xls,.csv" /></div>
+          <div><label for="acuan">Tanggal acuan</label><input id="acuan" type="date" /></div>
+          <div><label for="ambang">Notifikasi jika sisa hari ≤</label><input id="ambang" type="number" value="7" min="0" max="365" style="width: 90px" /></div>
+          <button id="jalan" disabled>Jalankan pipeline</button>
+        </div>
+        <p class="note">Kolom wajib: Nama Barang, Stock, Last Receive, Tanggal Kedaluwarsa (disarankan juga Nama Merchandise dan Satuan).</p>
+        <div id="status" class="msg hide"></div>
+      </section>
+
+      <section id="hasil" class="hide">
+        <div class="card">
+          <h2>2. Ringkasan</h2>
+          <div class="grid" id="ringkas"></div>
+          <div style="margin-top: 14px" class="row">
+            <button class="sec" data-dl="bersih">Unduh data_bersih.csv</button>
+            <button class="sec" data-dl="bermasalah">Unduh data_bermasalah.csv</button>
+            <button class="sec" data-dl="notif">Unduh notifikasi_kedaluwarsa.csv</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>3. Distribusi status (data bersih)</h2>
+          <div class="tablewrap"><table id="tbStatus"></table></div>
+        </div>
+
+        <div class="card">
+          <h2>4. Daftar notifikasi</h2>
+          <div class="row" style="margin-bottom: 12px">
+            <div>
+              <label for="fStatus">Status</label>
+              <select id="fStatus">
+                <option value="">Semua</option>
+              </select>
+            </div>
+            <div><label for="cari">Cari nama barang</label><input id="cari" type="search" placeholder="mis. sagu" /></div>
+          </div>
+          <div class="tablewrap" style="max-height: 420px"><table id="tbNotif"></table></div>
+          <p class="note" id="infoNotif"></p>
+        </div>
+
+        <div class="card">
+          <h2>5. Kirim notifikasi lewat email</h2>
+          <div class="row">
+            <div><label for="tujuan">Email pengelola</label><input id="tujuan" type="email" placeholder="pengelola@contoh.com" style="width: 260px" /></div>
+            <button id="mailto">Buat draf email</button>
+          </div>
+          <p class="note">
+            Tombol ini membuka aplikasi email dengan ringkasan notifikasi (10 produk teratas). Daftar lengkap diunduh dari tombol CSV di atas. Pengiriman otomatis terjadwal dijalankan oleh program Python
+            <code>kirim_notifikasi.py</code> melalui Windows Task Scheduler, karena halaman web di browser tidak dapat mengirim email sendiri.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+      /* ============ INTI PIPELINE (sama aturannya dengan pipeline_monitoring.py) ============ */
+      const KOLOM_WAJIB = ["Nama Barang", "Stock", "Last Receive", "Tanggal Kedaluwarsa"];
+      const EPOCH_SERIAL = 25569; // serial Excel untuk 1970-01-01
+
+      function pad(n) {
+        return String(n).padStart(2, "0");
+      }
+      function fmtDate(dayNum) {
+        const d = new Date(dayNum * 86400000);
+        return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+      }
+      function fmtDateTime(ms) {
+        const d = new Date(ms);
+        return fmtDate(Math.floor(ms / 86400000)) + " " + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds());
+      }
+
+      // Mengembalikan {day, ms} atau null bila kosong/tidak valid
+      function parseTanggal(v) {
+        if (v === null || v === undefined || v === "") return null;
+        if (v instanceof Date) {
+          if (isNaN(v)) return null;
+          const ms = Date.UTC(v.getFullYear(), v.getMonth(), v.getDate(), v.getHours(), v.getMinutes(), v.getSeconds());
+          return { day: Math.floor(ms / 86400000), ms };
+        }
+        if (typeof v === "number") {
+          if (!isFinite(v) || v < 1) return null;
+          const ms = Math.round((v - EPOCH_SERIAL) * 86400000);
+          return { day: Math.floor(ms / 86400000), ms };
+        }
+        const s = String(v).trim();
+        if (!s) return null;
+        let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+        let y,
+          mo,
+          d,
+          h = 0,
+          mi = 0,
+          se = 0;
+        if (m) {
+          y = +m[1];
+          mo = +m[2];
+          d = +m[3];
+          h = +(m[4] || 0);
+          mi = +m[5] || 0;
+          se = +m[6] || 0;
+        } else {
+          m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+          if (!m) return null;
+          d = +m[1];
+          mo = +m[2];
+          y = +m[3];
+          h = +(m[4] || 0);
+          mi = +m[5] || 0;
+          se = +m[6] || 0;
+        }
+        const ms = Date.UTC(y, mo - 1, d, h, mi, se);
+        const chk = new Date(ms);
+        if (chk.getUTCMonth() !== mo - 1) return null;
+        return { day: Math.floor(ms / 86400000), ms };
+      }
+      function parseAngka(v) {
+        if (v === null || v === undefined) return NaN;
+        if (typeof v === "number") return isFinite(v) ? v : NaN;
+        const s = String(v).trim();
+        if (!s) return NaN;
+        const n = Number(s.replace(",", "."));
+        return isFinite(n) ? n : NaN;
+      }
+      function teks(v) {
+        return v === null || v === undefined ? null : String(v).trim();
+      }
+
+      function statusDari(sisa, ambangNotif) {
+        if (sisa < 0) return "Kedaluwarsa";
+        if (sisa <= 7) return "Kedaluwarsa dalam 7 hari";
+        if (sisa <= 30) return "Kedaluwarsa dalam 8-30 hari";
+        return "Masih aman (>30 hari)";
+      }
+
+      function jalankanPipeline(rows, acuanDay, ambang) {
+        const mulai = Date.now();
+        const kolomAda = rows.length ? Object.keys(rows[0]) : [];
+        const hilang = KOLOM_WAJIB.filter((k) => !kolomAda.includes(k));
+        if (hilang.length) throw new Error("Kolom wajib tidak ditemukan: " + hilang.join(", "));
+
+        // 1) Data quality
+        const p = rows.map((r) => ({
+          r,
+          merch: teks(r["Nama Merchandise"]),
+          barang: teks(r["Nama Barang"]),
+          satuan: teks(r["Satuan"]),
+          stock: parseAngka(r["Stock"]),
+          lr: parseTanggal(r["Last Receive"]),
+          exp: parseTanggal(r["Tanggal Kedaluwarsa"]),
+          masalah: "",
+        }));
+        const hitung = new Map();
+        for (const o of p) {
+          o.key = [o.merch ?? "", o.barang ?? "", isNaN(o.stock) ? "NaN" : o.stock, o.satuan ?? "", o.lr ? o.lr.ms : "NaT", o.exp ? o.exp.ms : "NaT"].join("\u0001");
+          hitung.set(o.key, (hitung.get(o.key) || 0) + 1);
+        }
+        const bersih = [],
+          bermasalah = [];
+        for (const o of p) {
+          let m = "";
+          if (o.barang === null || o.barang === "") m += "Nama barang kosong; ";
+          if (isNaN(o.stock)) m += "Stock kosong atau bukan angka; ";
+          if (o.stock < 0) m += "Stock negatif; ";
+          if (!isNaN(o.stock) && o.stock % 1 !== 0 && o.satuan !== null && o.satuan.toUpperCase() !== "KG") m += "Stock desimal pada satuan non-KG; ";
+          if (!o.lr) m += "Tanggal penerimaan kosong/tidak valid; ";
+          if (!o.exp) m += "Tanggal kedaluwarsa kosong/tidak valid; ";
+          if (o.lr && o.exp && o.exp.day < o.lr.day) m += "Kedaluwarsa sebelum tanggal penerimaan; ";
+          if (hitung.get(o.key) > 1) m += "Data duplikat perlu ditinjau; ";
+          o.masalah = m;
+          (m === "" ? bersih : bermasalah).push(o);
+        }
+
+        // 2) Transformasi
+        const hasilBersih = bersih.map((o) => {
+          const sisa = o.exp.day - acuanDay;
+          return { o, sisa, status: statusDari(sisa) };
+        });
+        const notif = hasilBersih.filter((h) => h.sisa <= ambang);
+        const distribusi = {};
+        for (const h of hasilBersih) distribusi[h.status] = (distribusi[h.status] || 0) + 1;
+
+        return {
+          kolom: kolomAda,
+          masuk: rows.length,
+          bersih: hasilBersih,
+          bermasalah,
+          notif,
+          distribusi,
+          durasi: (Date.now() - mulai) / 1000,
+        };
+      }
+
+      /* ============ PEMBUATAN CSV ============ */
+      function csvCell(v) {
+        if (v === null || v === undefined) return "";
+        const s = String(v);
+        return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }
+      function nilaiKolom(o, k) {
+        if (k === "Last Receive") return o.lr ? fmtDateTime(o.lr.ms) : "";
+        if (k === "Tanggal Kedaluwarsa") return o.exp ? fmtDate(o.exp.day) : "";
+        if (k === "Stock") return isNaN(o.stock) ? "" : o.stock;
+        const v = o.r[k];
+        return v;
+      }
+      function buatCSV(kolom, items, denganHasil) {
+        const head = kolom.filter((k) => k !== "Masalah Kualitas" && k !== "Sisa Hari").concat(["Masalah Kualitas"]);
+        if (denganHasil) head.push("Sisa Hari");
+        const out = [head.map(csvCell).join(",")];
+        for (const it of items) {
+          const o = denganHasil ? it.o : it;
+          const baris = head.map((k) => {
+            if (k === "Masalah Kualitas") return "";
+            if (k === "Sisa Hari") return it.sisa;
+            if (k === "Status Kedaluwarsa" && denganHasil) return it.status;
+            return nilaiKolom(o, k);
+          });
+          if (!denganHasil) {
+            baris[head.indexOf("Masalah Kualitas")] = o.masalah;
+          }
+          out.push(baris.map(csvCell).join(","));
+        }
+        return "\ufeff" + out.join("\r\n");
+      }
+      function unduh(nama, isi) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([isi], { type: "text/csv;charset=utf-8" }));
+        a.download = nama;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }
+
+      /* ============ ANTARMUKA ============ */
+      if (typeof document !== "undefined") {
+        const $ = (id) => document.getElementById(id);
+        let rowsMentah = null,
+          hasil = null,
+          namaFile = "";
+        const tgl = new Date();
+        $("acuan").value = tgl.getFullYear() + "-" + pad(tgl.getMonth() + 1) + "-" + pad(tgl.getDate());
+
+        function pesan(t, err) {
+          const e = $("status");
+          e.className = "msg" + (err ? " err" : "");
+          e.textContent = t;
+        }
+
+        $("file").addEventListener("change", async (ev) => {
+          const f = ev.target.files[0];
+          if (!f) return;
+          $("jalan").disabled = true;
+          $("hasil").classList.add("hide");
+          if (typeof XLSX === "undefined") {
+            pesan("Pustaka SheetJS gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.", true);
+            return;
+          }
+          pesan("Membaca berkas…");
+          await new Promise((r) => setTimeout(r, 30));
+          try {
+            const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { defval: null, raw: true });
+            rowsMentah = rows.map((r) => {
+              const o = {};
+              for (const k of Object.keys(r)) o[k.trim()] = r[k];
+              return o;
+            });
+            namaFile = f.name;
+            pesan("Berkas terbaca: " + rowsMentah.length.toLocaleString("id-ID") + " baris (sheet “" + wb.SheetNames[0] + "”). Klik Jalankan pipeline.");
+            $("jalan").disabled = false;
+          } catch (e) {
+            pesan("Gagal membaca berkas: " + e.message, true);
+          }
+        });
+
+        $("jalan").addEventListener("click", async () => {
+          const a = parseTanggal($("acuan").value);
+          if (!a) {
+            pesan("Tanggal acuan tidak valid.", true);
+            return;
+          }
+          const ambang = Number($("ambang").value);
+          if (!isFinite(ambang)) {
+            pesan("Ambang notifikasi tidak valid.", true);
+            return;
+          }
+          pesan("Menjalankan pipeline…");
+          await new Promise((r) => setTimeout(r, 30));
+          try {
+            hasil = jalankanPipeline(rowsMentah, a.day, ambang);
+            hasil.acuan = a.day;
+            hasil.ambang = ambang;
+            tampil();
+            pesan("Selesai dalam " + hasil.durasi.toFixed(2) + " detik.");
+          } catch (e) {
+            pesan(e.message, true);
+          }
+        });
+
+        const kelas = { Kedaluwarsa: "t-exp", "Kedaluwarsa dalam 7 hari": "t-7", "Kedaluwarsa dalam 8-30 hari": "t-30", "Masih aman (>30 hari)": "t-ok" };
+        const urutan = ["Kedaluwarsa", "Kedaluwarsa dalam 7 hari", "Kedaluwarsa dalam 8-30 hari", "Masih aman (>30 hari)"];
+        const nf = (n) => n.toLocaleString("id-ID");
+
+        function tampil() {
+          $("hasil").classList.remove("hide");
+          $("ringkas").innerHTML = "";
+          [
+            ["Data masuk", hasil.masuk],
+            ["Data bersih", hasil.bersih.length],
+            ["Perlu ditinjau", hasil.bermasalah.length],
+            ["Notifikasi", hasil.notif.length],
+            ["Tanggal acuan", fmtDate(hasil.acuan)],
+          ].forEach(([l, v]) => {
+            const d = document.createElement("div");
+            d.className = "stat";
+            const b = document.createElement("b");
+            b.textContent = typeof v === "number" ? nf(v) : v;
+            const s = document.createElement("span");
+            s.textContent = l;
+            d.append(b, s);
+            $("ringkas").append(d);
+          });
+
+          const tb = $("tbStatus");
+          tb.innerHTML = "<tr><th>Status</th><th>Jumlah</th></tr>";
+          urutan.forEach((s) => {
+            const tr = tb.insertRow();
+            const c1 = tr.insertCell();
+            const t = document.createElement("span");
+            t.className = "tag " + kelas[s];
+            t.textContent = s;
+            c1.append(t);
+            tr.insertCell().textContent = nf(hasil.distribusi[s] || 0);
+          });
+
+          const sel = $("fStatus");
+          sel.innerHTML = '<option value="">Semua</option>';
+          [...new Set(hasil.notif.map((h) => h.status))]
+            .sort((a, b) => urutan.indexOf(a) - urutan.indexOf(b))
+            .forEach((s) => {
+              const o = document.createElement("option");
+              o.value = s;
+              o.textContent = s;
+              sel.append(o);
+            });
+          tabelNotif();
+        }
+
+        function tabelNotif() {
+          const st = $("fStatus").value,
+            q = $("cari").value.trim().toLowerCase();
+          let data = hasil.notif.filter((h) => (!st || h.status === st) && (!q || (h.o.barang || "").toLowerCase().includes(q)));
+          data = data.slice().sort((a, b) => b.sisa - a.sisa); // yang paling dekat kedaluwarsa (belum lewat) di atas
+          const tb = $("tbNotif");
+          tb.innerHTML = "<tr><th>Nama Barang</th><th>Merchandise</th><th>Stock</th><th>Satuan</th><th>Tgl Kedaluwarsa</th><th>Sisa Hari</th><th>Status</th></tr>";
+          data.slice(0, 200).forEach((h) => {
+            const tr = tb.insertRow();
+            [h.o.barang, h.o.merch, h.o.stock, h.o.satuan, fmtDate(h.o.exp.day), h.sisa].forEach((v) => (tr.insertCell().textContent = v === null || v === undefined ? "" : v));
+            const t = document.createElement("span");
+            t.className = "tag " + kelas[h.status];
+            t.textContent = h.status;
+            tr.insertCell().append(t);
+          });
+          $("infoNotif").textContent = "Menampilkan " + nf(Math.min(200, data.length)) + " dari " + nf(data.length) + " notifikasi (diurutkan dari yang paling dekat kedaluwarsa). Daftar lengkap ada di berkas CSV.";
+        }
+        $("fStatus").addEventListener("change", tabelNotif);
+        $("cari").addEventListener("input", tabelNotif);
+
+        document.querySelectorAll("[data-dl]").forEach((b) =>
+          b.addEventListener("click", () => {
+            if (!hasil) return;
+            const k = b.dataset.dl;
+            if (k === "bersih") unduh("data_bersih.csv", buatCSV(hasil.kolom, hasil.bersih, true));
+            if (k === "bermasalah") unduh("data_bermasalah.csv", buatCSV(hasil.kolom, hasil.bermasalah, false));
+            if (k === "notif") unduh("notifikasi_kedaluwarsa.csv", buatCSV(hasil.kolom, hasil.notif, true));
+          }),
+        );
+
+        $("mailto").addEventListener("click", () => {
+          if (!hasil) return;
+          const tujuan = $("tujuan").value.trim();
+          const top = hasil.notif
+            .slice()
+            .sort((a, b) => b.sisa - a.sisa)
+            .slice(0, 10);
+          let isi = "Ringkasan monitoring kedaluwarsa (acuan " + fmtDate(hasil.acuan) + ")\n\nTotal notifikasi: " + hasil.notif.length + "\n";
+          urutan.slice(0, 2).forEach((s) => {
+            isi += "- " + s + ": " + hasil.notif.filter((h) => h.status === s).length + "\n";
+          });
+          isi += "\n10 produk paling mendesak:\n";
+          top.forEach((h) => {
+            isi += "- " + h.o.barang + " | stok " + h.o.stock + " " + (h.o.satuan || "") + " | kedaluwarsa " + fmtDate(h.o.exp.day) + " (" + h.sisa + " hari)\n";
+          });
+          isi += "\nDaftar lengkap terlampir pada berkas notifikasi_kedaluwarsa.csv.";
+          location.href = "mailto:" + encodeURIComponent(tujuan) + "?subject=" + encodeURIComponent("[Monitoring Kedaluwarsa] " + hasil.notif.length + " produk perlu perhatian") + "&body=" + encodeURIComponent(isi);
+        });
+      }
+    </script>
+  </body>
+</html>
